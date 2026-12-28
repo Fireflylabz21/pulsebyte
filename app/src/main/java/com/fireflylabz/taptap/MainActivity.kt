@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private val homeFeedViewModel: HomeFeedViewModel by viewModels()
     private val jobsViewModel: JobsViewModel by viewModels()
+    private val toonNewsViewModel: com.fireflylabz.taptap.ui.toonnews.ToonNewsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -81,6 +82,19 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onJobsClick = {
                                     navController.navigate("jobs")
+                                },
+                                onToonNewsClick = {
+                                    navController.navigate("toon_news")
+                                }
+                            )
+                        }
+                        composable("toon_news") {
+                            com.fireflylabz.taptap.ui.toonnews.ToonNewsScreen(
+                                viewModel = toonNewsViewModel,
+                                onBackClick = { navController.popBackStack() },
+                                onReadOriginal = { url ->
+                                    val encodedUrl = URLEncoder.encode(url, StandardCharsets.UTF_8.toString())
+                                    navController.navigate("web_reader/$encodedUrl")
                                 }
                             )
                         }

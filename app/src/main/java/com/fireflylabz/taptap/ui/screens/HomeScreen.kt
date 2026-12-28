@@ -47,7 +47,8 @@ fun HomeScreen(
     onCategoryClick: (String) -> Unit,
     onBookmarksClick: () -> Unit,
     onAboutClick: () -> Unit,
-    onJobsClick: () -> Unit
+    onJobsClick: () -> Unit,
+    onToonNewsClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pinnedCategories by viewModel.pinnedCategories.collectAsState()
@@ -146,6 +147,20 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        IconButton(
+                            onClick = onToonNewsClick,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(Color(0xFF18181B), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "ToonNews",
+                                tint = Color(0xFFE11D48),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
                         IconButton(
                             onClick = onBookmarksClick,
                             modifier = Modifier

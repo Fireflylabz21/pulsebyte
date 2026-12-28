@@ -1,0 +1,5 @@
+- `[ ]` Create ToonNews data model and repository (`ToonNewsItem.kt`, `ToonNewsRepository.kt`)
+- `[ ]` Create ToonNews ViewModel (`ToonNewsViewModel.kt`)
+- `[ ]` Create ToonNews UI Screen (`ToonNewsScreen.kt`)
+- `[ ]` Update MainActivity and HomeScreen navigation to include ToonNews
+- `[ ]` Build and verify functionality
