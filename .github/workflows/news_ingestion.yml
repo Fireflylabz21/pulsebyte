@@ -31,4 +31,5 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_FALLBACK: ${{ secrets.GEMINI_API_KEY_FALLBACK }}
           GROK_API_KEY: ${{ secrets.GROK_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: python scripts/ingest_news.py

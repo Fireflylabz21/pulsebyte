@@ -5,19 +5,15 @@ import android.net.Uri
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,20 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fireflylabz.taptap.R
-import com.fireflylabz.taptap.domain.model.CategoryRegistry
 import com.fireflylabz.taptap.ui.feed.HomeFeedUiState
 import com.fireflylabz.taptap.ui.feed.HomeFeedViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
-
-val CATEGORIES_LIST = CategoryRegistry.categoriesList
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,17 +42,10 @@ fun HomeScreen(
     onToonNewsClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val pinnedCategories by viewModel.pinnedCategories.collectAsState()
-    val breakingStory by viewModel.latestBreakingStory.collectAsState()
-    var showBreakingDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     var isPlayingAudio by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        viewModel.loadPinnedCategories(context)
-    }
 
     DisposableEffect(Unit) {
         val ttsInstance = TextToSpeech(context) { status ->
@@ -77,18 +61,6 @@ fun HomeScreen(
     }
 
     val clusters = (uiState as? HomeFeedUiState.Success)?.clusters ?: emptyList()
-    val categoryCounts = remember(clusters) {
-        clusters.groupingBy { it.displayCategory.trim() }.eachCount()
-    }
-
-    val sortedGridCategories = remember(categoryCounts, pinnedCategories) {
-        val raw = CATEGORIES_LIST.filter { it != "Top 10 News" }
-        val pinned = raw.filter { pinnedCategories.contains(it) }
-        val unpinned = raw.filter { !pinnedCategories.contains(it) }.sortedByDescending { cat ->
-            categoryCounts.entries.firstOrNull { it.key.equals(cat, ignoreCase = true) }?.value ?: 0
-        }
-        pinned + unpinned
-    }
 
     val top10Stories = remember(clusters) { clusters.take(10) }
     var bannerIndex by remember { mutableStateOf(0) }
@@ -148,20 +120,6 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
-                            onClick = onToonNewsClick,
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(Color(0xFF18181B), CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "ToonNews",
-                                tint = Color(0xFFE11D48),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        IconButton(
                             onClick = onBookmarksClick,
                             modifier = Modifier
                                 .size(40.dp)
@@ -203,7 +161,7 @@ fun HomeScreen(
                     end = paddingValues.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
                     bottom = 0.dp
                 ),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
@@ -311,112 +269,108 @@ fun HomeScreen(
             }
 
             item {
+                ToonNewsBannerCard(
+                    onClick = onToonNewsClick
+                )
+            }
+
+            item {
                 AiJobsBannerCard(
                     onClick = onJobsClick
                 )
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Explore by Category",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-                        color = Color.White
-                    )
-                    Text(
-                        text = "See All",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF38BDF8),
-                        modifier = Modifier.clickable { onCategoryClick("All") }
-                    )
-                }
-            }
-
-            val chunkedCategories = sortedGridCategories.chunked(2)
-            items(chunkedCategories) { rowCategories ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    rowCategories.forEach { category ->
-                        val style = CategoryRegistry.getStyle(category)
-                        val isPinned = pinnedCategories.contains(category)
-
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = if (isPinned) 4.dp else 2.dp),
-                            colors = CardDefaults.cardColors(containerColor = if (isPinned) Color(0xFF1E1B4B) else Color(0xFF18181B)),
-                            modifier = Modifier
-                                .height(84.dp)
-                                .weight(1f)
-                                .clickable { onCategoryClick(category) }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    if (isPinned) {
-                                        Text(
-                                            text = "PINNED",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp),
-                                            color = Color(0xFF38BDF8)
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                    }
-                                    Text(
-                                        text = style.title,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
-                                            lineHeight = 18.sp
-                                        ),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                                
-                                IconButton(
-                                    onClick = { viewModel.togglePinCategory(category, context) },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                                        contentDescription = "Pin Category",
-                                        tint = if (isPinned) Color(0xFF38BDF8) else Color(0xFFA1A1AA),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (rowCategories.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(4.dp))
                 WhatsAppAlertsBannerCard(
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029VbDmcRCKAwEls4i4wf1U"))
                         context.startActivity(intent)
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun ToonNewsBannerCard(
+    onClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFF9F1239), Color(0xFFE11D48), Color(0xFFF97316))
+                    )
+                )
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        color = Color.White.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "T! TOONNEWS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            ),
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Daily News, Drawn Funny",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        ),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Sharp editorial cartoons, roast captions, and bite-sized facts. Tap to open ToonNews.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFFFE4E6),
+                        lineHeight = 18.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Surface(
+                    color = Color.White,
+                    shape = CircleShape
+                ) {
+                    Box(
+                        modifier = Modifier.size(44.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "ToonNews",
+                            tint = Color(0xFF9F1239),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
         }
     }

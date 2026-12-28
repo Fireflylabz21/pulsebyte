@@ -144,6 +144,10 @@ class MainActivity : ComponentActivity() {
                             val flashcardViewModel: StoryFlashcardViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                                 factory = StoryFlashcardViewModel.Factory(decodedCat)
                             )
+                            val pinnedCategories by homeFeedViewModel.pinnedCategories.collectAsState()
+                            LaunchedEffect(Unit) {
+                                homeFeedViewModel.loadPinnedCategories(this@MainActivity)
+                            }
                             StoryFlashcardScreen(
                                 viewModel = flashcardViewModel,
                                 onBackClick = { navController.popBackStack() },
@@ -152,6 +156,10 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onAboutClick = {
                                     navController.navigate("about")
+                                },
+                                pinnedCategories = pinnedCategories,
+                                onTogglePinCategory = { category ->
+                                    homeFeedViewModel.togglePinCategory(category, this@MainActivity)
                                 }
                             )
                         }

@@ -3,28 +3,14 @@ package com.fireflylabz.taptap.ui.flashcard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fireflylabz.taptap.data.repository.NewsRepositoryImpl
+import com.fireflylabz.taptap.domain.model.CategoryRegistry
 import com.fireflylabz.taptap.domain.model.NewsCluster
 import com.fireflylabz.taptap.domain.model.matchesCategory
 import com.fireflylabz.taptap.domain.repository.NewsRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-val CATEGORIES_LIST = listOf(
-    "All",
-    "Top 10 News",
-    "Politics",
-    "Crime",
-    "Business",
-    "Entertainment",
-    "Sports",
-    "Health & Wellness",
-    "Science & Technology",
-    "Weather",
-    "Lifestyle & Consumer Advice",
-    "Cricket",
-    "Enterprise AI",
-    "India"
-)
+val CATEGORIES_LIST = CategoryRegistry.categoriesList
 
 sealed interface StoryFlashcardUiState {
     object Loading : StoryFlashcardUiState
@@ -34,12 +20,14 @@ sealed interface StoryFlashcardUiState {
         val currentStoryIndex: Int,
         val currentCluster: NewsCluster?,
         val totalStoriesInCategory: Int,
-        val categories: List<String> = CATEG_LIST_VAL
+        val categoryCounts: Map<String, Int> = emptyMap(),
+        val categories: List<String> = CATEGORIES_LIST
     ) : StoryFlashcardUiState
-    data class Empty(val category: String) : StoryFlashcardUiState
+    data class Empty(
+        val category: String,
+        val categoryCounts: Map<String, Int> = emptyMap()
+    ) : StoryFlashcardUiState
 }
-
-private val CATEG_LIST_VAL = CATEGORIES_LIST
 
 class StoryFlashcardViewModel(
     val initialCategory: String,
@@ -86,8 +74,13 @@ class StoryFlashcardViewModel(
             clusters.filter { matchesCategory(it.displayCategory, category) }
         }
 
+        val counts = clusters.groupingBy { it.displayCategory.trim() }.eachCount()
+
         if (categoryStories.isEmpty()) {
-            StoryFlashcardUiState.Empty(category)
+            StoryFlashcardUiState.Empty(
+                category = category,
+                categoryCounts = counts
+            )
         } else {
             val safeStoryIdx = storyIdx.coerceIn(0, categoryStories.size - 1)
             StoryFlashcardUiState.Success(
@@ -95,7 +88,8 @@ class StoryFlashcardViewModel(
                 categoryIndex = catIdx,
                 currentStoryIndex = safeStoryIdx,
                 currentCluster = categoryStories[safeStoryIdx],
-                totalStoriesInCategory = categoryStories.size
+                totalStoriesInCategory = categoryStories.size,
+                categoryCounts = counts
             )
         }
     }.stateIn(
@@ -140,5 +134,11 @@ class StoryFlashcardViewModel(
             _categoryIndex.value--
             _storyIndex.value = 0
         }
+    }
+
+    fun selectCategory(category: String) {
+        val idx = CATEGORIES_LIST.indexOfFirst { it.equals(category, ignoreCase = true) }.coerceAtLeast(0)
+        _categoryIndex.value = idx
+        _storyIndex.value = 0
     }
 }

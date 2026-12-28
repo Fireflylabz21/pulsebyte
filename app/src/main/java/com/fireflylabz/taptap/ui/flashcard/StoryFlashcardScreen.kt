@@ -4,18 +4,18 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.view.HapticFeedbackConstants
 import androidx.core.content.edit
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import com.fireflylabz.taptap.R
+import com.fireflylabz.taptap.domain.model.CategoryRegistry
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -23,7 +23,10 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,129 +38,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.abs
-
-private data class FlashcardColorScheme(
-    val gradientColors: List<Color>,
-    val categoryContainer: Color,
-    val categoryText: Color,
-    val titleText: Color,
-    val bulletText: Color,
-    val bulletDot: Color
-)
-
-private fun getFlashcardColorScheme(category: String): FlashcardColorScheme {
-    val norm = category.lowercase().trim()
-    return when {
-        norm.contains("enterprise") || norm.contains("enterprise ai") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF311B92), Color(0xFF4527A0)),
-            categoryContainer = Color(0xFF00E5FF),
-            categoryText = Color(0xFF0D47A1),
-            titleText = Color.White,
-            bulletText = Color(0xFFE8EAF6),
-            bulletDot = Color(0xFF80DEEA)
-        )
-        norm.contains("india") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFFB45309), Color(0xFF047857)),
-            categoryContainer = Color(0xFFF59E0B),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFFEF3C7),
-            bulletDot = Color(0xFFA7F3D0)
-        )
-        norm.contains("politics") || norm.contains("government") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
-            categoryContainer = Color(0xFF3B82F6),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFE2E8F0),
-            bulletDot = Color(0xFF60A5FA)
-        )
-        norm.contains("crime") || norm.contains("safety") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF7F1D1D), Color(0xFFB91C1C)),
-            categoryContainer = Color(0xFFEF4444),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFFEE2E2),
-            bulletDot = Color(0xFFFCA5A5)
-        )
-        norm.contains("business") || norm.contains("finance") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF064E3B), Color(0xFF047857)),
-            categoryContainer = Color(0xFF10B981),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFD1FAE5),
-            bulletDot = Color(0xFF34D399)
-        )
-        norm.contains("entertainment") || norm.contains("celebrity") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF4C1D95), Color(0xFF6D28D9)),
-            categoryContainer = Color(0xFF8B5CF6),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFEDE9FE),
-            bulletDot = Color(0xFFA78BFA)
-        )
-        norm.contains("sports") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF7C2D12), Color(0xFFC2410C)),
-            categoryContainer = Color(0xFFF97316),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFFFEDD5),
-            bulletDot = Color(0xFFFB923C)
-        )
-        norm.contains("health") || norm.contains("wellness") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF065F46), Color(0xFF0F766E)),
-            categoryContainer = Color(0xFF14B8A6),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFCCFBF1),
-            bulletDot = Color(0xFF2DD4BF)
-        )
-        norm.contains("science") || norm.contains("technology") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF0F172A), Color(0xFF1E293B)),
-            categoryContainer = Color(0xFF38BDF8),
-            categoryText = Color(0xFF0F172A),
-            titleText = Color.White,
-            bulletText = Color(0xFFE2E8F0),
-            bulletDot = Color(0xFF38BDF8)
-        )
-        norm.contains("weather") || norm.contains("disaster") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF1E293B), Color(0xFF334155)),
-            categoryContainer = Color(0xFF94A3B8),
-            categoryText = Color(0xFF0F172A),
-            titleText = Color.White,
-            bulletText = Color(0xFFF1F5F9),
-            bulletDot = Color(0xFFCBD5E1)
-        )
-        norm.contains("lifestyle") || norm.contains("consumer") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF831843), Color(0xFFBE185D)),
-            categoryContainer = Color(0xFFEC4899),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFFCE7F3),
-            bulletDot = Color(0xFFF472B6)
-        )
-        norm.contains("cricket") -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF14532D), Color(0xFF15803D)),
-            categoryContainer = Color(0xFF22C55E),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFDCFCE7),
-            bulletDot = Color(0xFF4ADE80)
-        )
-        else -> FlashcardColorScheme(
-            gradientColors = listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
-            categoryContainer = Color(0xFF3B82F6),
-            categoryText = Color.White,
-            titleText = Color.White,
-            bulletText = Color(0xFFE2E8F0),
-            bulletDot = Color(0xFF60A5FA)
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +50,9 @@ fun StoryFlashcardScreen(
     viewModel: StoryFlashcardViewModel,
     onBackClick: () -> Unit,
     onReadOriginalClick: (String) -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    pinnedCategories: Set<String> = emptySet(),
+    onTogglePinCategory: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -196,8 +83,27 @@ fun StoryFlashcardScreen(
         }
     }
 
-    val currentCat = (uiState as? StoryFlashcardUiState.Success)?.currentCategory ?: "News"
-    val scheme = remember(currentCat) { getFlashcardColorScheme(currentCat) }
+    val currentCat = when (val state = uiState) {
+        is StoryFlashcardUiState.Success -> state.currentCategory
+        is StoryFlashcardUiState.Empty -> state.category
+        else -> "News"
+    }
+    val categoryCounts = when (val state = uiState) {
+        is StoryFlashcardUiState.Success -> state.categoryCounts
+        is StoryFlashcardUiState.Empty -> state.categoryCounts
+        else -> emptyMap()
+    }
+    val sortedGridCategories = remember(categoryCounts, pinnedCategories) {
+        val raw = CategoryRegistry.categoriesList.filter { it != "All" }
+        val pinned = raw.filter { pinnedCategories.contains(it) }
+        val unpinned = raw.filter { !pinnedCategories.contains(it) }.sortedByDescending { cat ->
+            categoryCounts.entries.firstOrNull { it.key.equals(cat, ignoreCase = true) }?.value ?: 0
+        }
+        pinned + unpinned
+    }
+    var showCategorySheet by remember { mutableStateOf(false) }
+
+    val scheme = remember(currentCat) { CategoryRegistry.getFlashcardColorScheme(currentCat) }
     val cluster = (uiState as? StoryFlashcardUiState.Success)?.currentCluster
     val clusterId = cluster?.id ?: ""
 
@@ -274,6 +180,21 @@ fun StoryFlashcardScreen(
                             Icon(
                                 imageVector = if (isPlayingAudio) Icons.Default.Pause else Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "Audio Briefing",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        // Settings / Explore by Category Button
+                        IconButton(
+                            onClick = { showCategorySheet = true },
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(Color(0xFF18181B), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Explore by Category",
                                 tint = Color(0xFF38BDF8),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -574,6 +495,145 @@ fun StoryFlashcardScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7))
                             ) {
                                 Text("Got it", color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCategorySheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showCategorySheet = false },
+            containerColor = Color(0xFF09090B),
+            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF3F3F46)) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.75f)
+                    .padding(horizontal = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Explore by Category",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        ),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "See All",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFF38BDF8),
+                        modifier = Modifier.clickable {
+                            viewModel.selectCategory("All")
+                            showCategorySheet = false
+                        }
+                    )
+                }
+
+                Text(
+                    text = "Showing: $currentCat",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFA1A1AA),
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                val chunkedCategories = sortedGridCategories.chunked(2)
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(chunkedCategories) { rowCategories ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowCategories.forEach { category ->
+                                val style = CategoryRegistry.getStyle(category)
+                                val isPinned = pinnedCategories.contains(category)
+                                val isSelected = currentCat.equals(category, ignoreCase = true)
+
+                                Card(
+                                    shape = RoundedCornerShape(16.dp),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = if (isPinned || isSelected) 4.dp else 2.dp),
+                                    border = if (isSelected) BorderStroke(1.5.dp, Color(0xFF38BDF8)) else null,
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = when {
+                                            isSelected -> Color(0xFF0C4A6E)
+                                            isPinned -> Color(0xFF1E1B4B)
+                                            else -> Color(0xFF18181B)
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .height(84.dp)
+                                        .weight(1f)
+                                        .clickable {
+                                            viewModel.selectCategory(category)
+                                            showCategorySheet = false
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            if (isPinned) {
+                                                Text(
+                                                    text = "PINNED",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.sp
+                                                    ),
+                                                    color = Color(0xFF38BDF8)
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                            }
+                                            Text(
+                                                text = style.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    lineHeight = 18.sp
+                                                ),
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        IconButton(
+                                            onClick = { onTogglePinCategory(category) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                                contentDescription = "Pin Category",
+                                                tint = if (isPinned) Color(0xFF38BDF8) else Color(0xFFA1A1AA),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (rowCategories.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
