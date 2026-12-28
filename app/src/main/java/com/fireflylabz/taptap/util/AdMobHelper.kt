@@ -2,26 +2,37 @@ package com.fireflylabz.taptap.util
 
 import android.app.Activity
 import android.content.Context
+import com.fireflylabz.taptap.BuildConfig
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
 object AdMobHelper {
-    private const val FULLPAGE_AD_UNIT_ID = "ca-app-pub-4139149456120012/5800104042"
+    private const val TEST_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
+    private const val PROD_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4139149456120012/5800104042"
+
+    private val fullpageAdUnitId: String
+        get() = if (BuildConfig.DEBUG) TEST_INTERSTITIAL_AD_UNIT_ID else PROD_INTERSTITIAL_AD_UNIT_ID
+
     private var interstitialAd: InterstitialAd? = null
+    private var isLoading: Boolean = false
 
     fun loadInterstitial(context: Context) {
+        if (interstitialAd != null || isLoading) return
+        isLoading = true
         val adRequest = AdRequest.Builder().build()
         InterstitialAd.load(
-            context,
-            FULLPAGE_AD_UNIT_ID,
+            context.applicationContext,
+            fullpageAdUnitId,
             adRequest,
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
+                    isLoading = false
                     interstitialAd = ad
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
+                    isLoading = false
                     interstitialAd = null
                 }
             }

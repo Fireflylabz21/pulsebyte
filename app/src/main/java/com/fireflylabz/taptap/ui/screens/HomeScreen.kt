@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fireflylabz.taptap.R
+import com.fireflylabz.taptap.ui.components.AdMobFeedBanner
 import com.fireflylabz.taptap.ui.feed.HomeFeedUiState
 import com.fireflylabz.taptap.ui.feed.HomeFeedViewModel
 import kotlinx.coroutines.delay
@@ -278,6 +279,10 @@ fun HomeScreen(
                 AiJobsBannerCard(
                     onClick = onJobsClick
                 )
+            }
+
+            item {
+                AdMobFeedBanner()
             }
 
             item {

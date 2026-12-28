@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import coil.compose.AsyncImage
 import com.fireflylabz.taptap.R
 import com.fireflylabz.taptap.domain.model.CategoryRegistry
+import com.fireflylabz.taptap.ui.components.AdMobFeedBanner
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -218,6 +219,15 @@ fun StoryFlashcardScreen(
                 }
             }
         },
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF09090B))
+            ) {
+                AdMobFeedBanner()
+            }
+        },
         containerColor = Color(0xFF09090B)
     ) { paddingValues ->
         Box(
@@ -227,7 +237,7 @@ fun StoryFlashcardScreen(
                     top = paddingValues.calculateTopPadding(),
                     start = paddingValues.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
                     end = paddingValues.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    bottom = 0.dp
+                    bottom = paddingValues.calculateBottomPadding()
                 )
                 .pointerInput(Unit) {
                     var totalDragX = 0f

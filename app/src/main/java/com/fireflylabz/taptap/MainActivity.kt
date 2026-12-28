@@ -27,7 +27,9 @@ import com.fireflylabz.taptap.ui.screens.HomeScreen
 import com.fireflylabz.taptap.ui.screens.SplashScreen
 import com.fireflylabz.taptap.ui.screens.WebReaderScreen
 import com.fireflylabz.taptap.ui.theme.TapTapTheme
+import com.fireflylabz.taptap.util.AdMobHelper
 import com.fireflylabz.taptap.util.DailySummaryWorker
+import com.google.android.gms.ads.MobileAds
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -43,7 +45,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        
+
+        MobileAds.initialize(this) {
+            AdMobHelper.loadInterstitial(this)
+        }
+
         scheduleDailyWork()
 
         setContent {

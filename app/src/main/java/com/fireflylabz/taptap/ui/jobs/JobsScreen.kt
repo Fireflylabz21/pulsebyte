@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.fireflylabz.taptap.R
 import com.fireflylabz.taptap.domain.model.JobItem
+import com.fireflylabz.taptap.ui.components.AdMobFeedBanner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -343,10 +344,13 @@ fun JobsScreen(
                         } else {
                             LazyColumn(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                                contentPadding = PaddingValues(bottom = 4.dp)
+                                contentPadding = PaddingValues(bottom = 16.dp)
                             ) {
-                                items(state.filteredJobs) { job ->
+                                itemsIndexed(state.filteredJobs) { index, job ->
                                     JobCard(job = job, onClick = { selectedJobForDetail = job })
+                                    if ((index + 1) % 4 == 0) {
+                                        AdMobFeedBanner()
+                                    }
                                 }
                             }
                         }

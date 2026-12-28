@@ -1,7 +1,60 @@
 package com.fireflylabz.taptap.data.repository
 
+import android.util.Log
+import com.fireflylabz.taptap.data.remote.PulseSupabase
 import com.fireflylabz.taptap.domain.model.ToonNewsItem
 import com.fireflylabz.taptap.domain.model.ToonSpeech
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ToonNewsRecord(
+    @SerialName("id") val id: String = "",
+    @SerialName("category") val category: String = "World",
+    @SerialName("headline") val headline: String = "",
+    @SerialName("speech_roast") val speechRoast: String = "",
+    @SerialName("speech_deadpan") val speechDeadpan: String = "",
+    @SerialName("speech_eli5") val speechEli5: String = "",
+    @SerialName("visual_gag") val visualGag: String = "",
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("svg_markup") val svgMarkup: String? = null,
+    @SerialName("art_type") val artType: String = "globe",
+    @SerialName("source") val source: String = "ToonNews",
+    @SerialName("source_url") val sourceUrl: String = "",
+    @SerialName("facts") val facts: List<String> = emptyList(),
+    @SerialName("tone_safety") val toneSafety: String = "ok",
+    @SerialName("laugh_count") val laughCount: Int = 0,
+    @SerialName("fire_count") val fireCount: Int = 0,
+    @SerialName("mind_blown_count") val mindBlownCount: Int = 0,
+    @SerialName("clap_count") val clapCount: Int = 0
+) {
+    fun toDomain(): ToonNewsItem = ToonNewsItem(
+        id = id,
+        category = category,
+        headline = headline,
+        speech = ToonSpeech(
+            roast = speechRoast,
+            deadpan = speechDeadpan,
+            eli5 = speechEli5
+        ),
+        visualGag = visualGag,
+        imageUrl = imageUrl.orEmpty(),
+        svgMarkup = svgMarkup.orEmpty(),
+        artType = artType,
+        source = source,
+        sourceUrl = sourceUrl,
+        facts = facts,
+        toneSafety = toneSafety,
+        laughCount = laughCount,
+        fireCount = fireCount,
+        mindBlownCount = mindBlownCount,
+        clapCount = clapCount
+    )
+}
 
 object ToonNewsRepository {
 
@@ -9,6 +62,29 @@ object ToonNewsRepository {
         "All", "Politics", "Tech", "Economy", "World", "Sports",
         "Pop Culture", "Science", "Health", "Gaming", "Travel", "Climate"
     )
+
+    suspend fun fetchLiveFeed(): List<ToonNewsItem> = withContext(Dispatchers.IO) {
+        try {
+            val remote = PulseSupabase.client
+                .from("toon_news")
+                .select {
+                    order("created_at", order = Order.DESCENDING)
+                }
+                .decodeList<ToonNewsRecord>()
+                .map { it.toDomain() }
+
+            if (remote.isNotEmpty()) {
+                Log.d("ToonNews", "Loaded ${remote.size} live ToonNews items from Supabase.")
+                remote
+            } else {
+                Log.d("ToonNews", "Supabase toon_news table empty; falling back to bundled feed.")
+                getInitialFeed()
+            }
+        } catch (e: Exception) {
+            Log.e("ToonNews", "Failed to fetch live ToonNews feed; using bundled fallback.", e)
+            getInitialFeed()
+        }
+    }
 
     fun getInitialFeed(): List<ToonNewsItem> {
         return listOf(

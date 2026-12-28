@@ -40,7 +40,10 @@ class ToonNewsViewModel : ViewModel() {
 
     fun loadFeed() {
         viewModelScope.launch {
-            _items.value = ToonNewsRepository.getInitialFeed()
+            if (_items.value.isEmpty()) {
+                _items.value = ToonNewsRepository.getInitialFeed()
+            }
+            _items.value = ToonNewsRepository.fetchLiveFeed()
         }
     }
 
