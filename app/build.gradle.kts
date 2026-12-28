@@ -73,6 +73,9 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
+    // Google Play Services AdMob
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+
 
     // Supabase & Serialization
     implementation(platform(libs.supabase.bom))

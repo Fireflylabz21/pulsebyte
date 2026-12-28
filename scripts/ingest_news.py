@@ -291,9 +291,6 @@ def synthesize_news_with_llm_fallback(raw_text, expected_topic=None):
             print(f"Grok fallback key failed: {e}")
 
     raise RuntimeError("Critical Error: All LLM providers and fallback keys failed to synthesize news.")
-except Exception as e:
-    sentry_sdk.capture_exception(e)
-    raise e
 
 def get_or_create_news_source(url):
     """Gets or creates a news source entry in Supabase news_sources table based on domain."""
@@ -326,7 +323,7 @@ def run_ingestion_pipeline():
 
     print(f"Found {len(existing_urls)} existing URLs and {len(existing_titles)} existing story titles for deduplication.")
 
-                topic_feeds = {
+    topic_feeds = {
         "Politics": ["https://news.google.com/rss/search?q=Politics+Government&hl=en-US&gl=US&ceid=US:en"],
         "Crime": ["https://news.google.com/rss/search?q=Crime+Public+Safety&hl=en-US&gl=US&ceid=US:en"],
         "Business": [

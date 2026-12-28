@@ -198,7 +198,8 @@ fun ToonNewsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                items(filteredItems, key = { it.id }) { item ->
+                items(filteredItems.indices.toList(), key = { index -> filteredItems[index].id }) { index ->
+                    val item = filteredItems[index]
                     ToonNewsCard(
                         item = item,
                         currentTone = selectedTone,
@@ -211,9 +212,24 @@ fun ToonNewsScreen(
                             }
                             context.startActivity(Intent.createChooser(shareIntent, "Share Toon"))
                         },
-                        onReadOriginal = { onReadOriginal(item.sourceUrl) },
+                        onReadOriginal = {
+                            val activity = context as? android.app.Activity
+                            if (activity != null) {
+                                com.fireflylabz.taptap.util.AdMobHelper.showInterstitial(activity) {
+                                    onReadOriginal(item.sourceUrl)
+                                }
+                            } else {
+                                onReadOriginal(item.sourceUrl)
+                            }
+                        },
                         onToast = { msg -> toastMessage = msg }
                     )
+
+                    // Insert AdMob feed banner every 3 items
+                    if ((index + 1) % 3 == 0) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        com.fireflylabz.taptap.ui.components.AdMobFeedBanner()
+                    }
                 }
             }
 
